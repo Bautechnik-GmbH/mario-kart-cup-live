@@ -1,6 +1,7 @@
 const statusMessage = document.querySelector('#status');
 const invite = location.hash.slice(1);
 const target = 'https://raw.githubusercontent.com/Bautechnik-GmbH/mario-kart-cup-live/collegamento/diretta.json';
+const latestTarget = 'https://api.github.com/repos/Bautechnik-GmbH/mario-kart-cup-live/contents/diretta.json?ref=collegamento';
 
 function reachable(host) {
   return new Promise((resolve, reject) => {
@@ -18,16 +19,21 @@ function reachable(host) {
   });
 }
 
+async function findLiveHost(source, encoded = false) {
+  const url = new URL(source);
+  url.searchParams.set('v', Date.now());
+  const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(6000)});
+  if (!response.ok) throw Error('Collegamento non disponibile');
+  const data = await response.json();
+  const {host, fallback} = encoded ? JSON.parse(atob(data.content)) : data;
+  const addresses = [...new Set([host, fallback])]
+    .filter(address => typeof address === 'string' && /^[a-z0-9-]+\.trycloudflare\.com$/.test(address));
+  return Promise.any(addresses.map(reachable));
+}
+
 async function openTournament() {
   try {
-    const url = new URL(target);
-    url.searchParams.set('v', Date.now());
-    const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(6000)});
-    if (!response.ok) throw Error('Collegamento non disponibile');
-    const {host, fallback} = await response.json();
-    const addresses = [...new Set([host, fallback])]
-      .filter(address => typeof address === 'string' && /^[a-z0-9-]+\.trycloudflare\.com$/.test(address));
-    const available = await Promise.any(addresses.map(reachable));
+    const available = await findLiveHost(target).catch(() => findLiveHost(latestTarget, true));
     location.replace(`https://${available}/t/${invite}/`);
   } catch {
     statusMessage.textContent = 'In attesa della diretta. La pagina riproverà tra poco.';
