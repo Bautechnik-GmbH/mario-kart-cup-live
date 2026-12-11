@@ -1,6 +1,5 @@
 const statusMessage = document.querySelector('#status');
 const access = document.querySelector('#access');
-const internet = document.querySelector('#via-internet');
 const wifiLinks = document.querySelector('#via-wifi');
 const invite = location.hash.slice(1);
 const target = 'https://raw.githubusercontent.com/Bautechnik-GmbH/mario-kart-cup-live/collegamento/diretta.json';
@@ -62,34 +61,27 @@ async function showWifi(lan) {
       wifiLinks.replaceChildren(...links);
       access.hidden=false;
     }
-  } catch { /* The Internet link also works independently of the local network data. */ }
-}
-
-async function findTarget(source, encoded, requireWifi=false) {
-  const directory=await loadDirectory(source,encoded);
-  if (mobile) {
-    await showWifi(directory.lan);
-    if (requireWifi&&!directory.lan) throw Error('Aggiorna i collegamenti Wi-Fi');
-  }
-  return findLiveHost(directory);
+  } catch { /* Local access details are optional. */ }
 }
 
 async function openTournament() {
+  let lan;
+  async function findTarget(source, encoded) {
+    const directory = await loadDirectory(source, encoded);
+    lan = directory.lan ?? lan;
+    return findLiveHost(directory);
+  }
+
   try {
-    const available = await findTarget(target,false,true).catch(() => findTarget(latestTarget,true));
+    const available = await findTarget(target,false).catch(() => findTarget(latestTarget,true));
     const viewer = new URL(`https://${available}/t/${invite}/`);
     if (monitor) viewer.searchParams.set('vista','monitor');
     if (mobile) viewer.searchParams.set('vista','personale');
-    if (mobile&&wifiLinks.childElementCount) {
-      internet.href=viewer.href;
-      internet.hidden=false;
-      statusMessage.textContent='Apri Il mio torneo con la connessione che stai usando.';
-    } else {
-      location.replace(viewer.href);
-    }
+    location.replace(viewer.href);
   } catch {
+    if (mobile) await showWifi(lan);
     statusMessage.textContent = wifiLinks.childElementCount
-      ? 'Per collegarti dalla sede, scegli la tua rete Wi-Fi.'
+      ? 'La diretta pubblica non è raggiungibile. Se sei in sede, puoi aprire Il mio torneo tramite il Wi-Fi locale.'
       : 'In attesa della diretta. La pagina riproverà tra poco.';
     setTimeout(openTournament, 5000);
   }
