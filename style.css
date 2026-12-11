@@ -20,3 +20,22 @@ h1 {
   font-size: clamp(1.75rem, 7vw, 2.75rem);
   line-height: 1.15;
 }
+
+#access:not([hidden]), #via-wifi {
+  display: grid;
+  gap: .6rem;
+}
+
+#access a:not([hidden]) {
+  display: block;
+  border: 1px solid #53617b;
+  border-radius: .6rem;
+  padding: .8rem 1rem;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 650;
+}
+
+#via-internet:not([hidden]) {
+  background: #8d293a;
+}
