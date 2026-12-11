@@ -36,6 +36,7 @@ async function openTournament() {
     const available = await findLiveHost(target).catch(() => findLiveHost(latestTarget, true));
     const viewer = new URL(`https://${available}/t/${invite}/`);
     if (new URLSearchParams(location.search).get('vista') === 'monitor') viewer.searchParams.set('vista', 'monitor');
+    else if (matchMedia('(pointer: coarse), (max-width: 740px)').matches) viewer.searchParams.set('vista', 'personale');
     location.replace(viewer.href);
   } catch {
     statusMessage.textContent = 'In attesa della diretta. La pagina riproverà tra poco.';
